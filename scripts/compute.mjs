@@ -61,6 +61,16 @@ export function makeModel(market, fallbackFx) {
     }
     return wsum ? g / wsum : 1;
   };
+  // Growth of one fund between two dates, following track switches: f.trackHistory = [{ until, track }]
+  // means `track` was used for dates before `until`; f.track is the current track.
+  const trackAt = (f, d) => { for (const t of f.trackHistory || []) if (d < t.until) return t.track; return f.track; };
+  const fgrowth = (f, a, b) => {
+    if (!f.trackHistory || !f.trackHistory.length) return growth(f.track, a, b);
+    if (a > b) return 1 / fgrowth(f, b, a);
+    let g = 1, x = a;
+    for (const cut of f.trackHistory.map((t) => t.until).filter((u) => u > a && u < b).sort()) { g *= growth(trackAt(f, x), x, cut); x = cut; }
+    return g * growth(trackAt(f, x), x, b);
+  };
   // Known real balances (annual reports etc.) + the latest balance. Between two real points: market path,
   // corrected linearly so it lands exactly on the next real point (this spreads deposits over the period).
   const points = (f) => {
@@ -71,19 +81,19 @@ export function makeModel(market, fallbackFx) {
     // to earlier points, so the chart shows the family's money, not a jump on the transfer date.
     const tr = Object.entries(f.transfers || {}).map(([y, amt]) => ({ date: `${y}-07-01`, amt }));
     return (f._pts = [...m.entries()].map(([date, balance]) => ({
-      date, balance: balance + tr.filter((t) => date < t.date).reduce((a, t) => a + t.amt / growth(f.track, date, t.date), 0),
+      date, balance: balance + tr.filter((t) => date < t.date).reduce((a, t) => a + t.amt / fgrowth(f, date, t.date), 0),
     })).sort((a, b) => (a.date < b.date ? -1 : 1)));
   };
   const native = (f, d) => {
     const pts = points(f);
     if (!pts.length) return null;
     if (f.startDate && d < f.startDate) return 0;
-    if (d <= pts[0].date) return pts[0].balance * growth(f.track, pts[0].date, d);
+    if (d <= pts[0].date) return pts[0].balance * fgrowth(f, pts[0].date, d);
     const last = pts[pts.length - 1];
-    if (d >= last.date) return last.balance * growth(f.track, last.date, d);
+    if (d >= last.date) return last.balance * fgrowth(f, last.date, d);
     let k = 0; while (pts[k + 1].date <= d) k++;
     const p0 = pts[k], p1 = pts[k + 1];
-    const e = p0.balance * growth(f.track, p0.date, d), e1 = p0.balance * growth(f.track, p0.date, p1.date);
+    const e = p0.balance * fgrowth(f, p0.date, d), e1 = p0.balance * fgrowth(f, p0.date, p1.date);
     const frac = (Date.parse(d) - Date.parse(p0.date)) / (Date.parse(p1.date) - Date.parse(p0.date));
     return e + (p1.balance - e1) * frac;
   };
@@ -96,8 +106,8 @@ export function makeModel(market, fallbackFx) {
       if (a >= b) continue;
       const rep = f.annualReturns && f.annualReturns[Y];
       if (rep != null && a === ys && b === ye) r *= 1 + rep / 100;
-      else if (f.ytdReported != null && f.balanceDate && +f.balanceDate.slice(0, 4) === Y && a === ys && b >= f.balanceDate) r *= (1 + f.ytdReported / 100) * growth(f.track, f.balanceDate, b);
-      else r *= growth(f.track, a, b);
+      else if (f.ytdReported != null && f.balanceDate && +f.balanceDate.slice(0, 4) === Y && a === ys && b >= f.balanceDate) r *= (1 + f.ytdReported / 100) * fgrowth(f, f.balanceDate, b);
+      else r *= fgrowth(f, a, b);
     }
     return r;
   };
