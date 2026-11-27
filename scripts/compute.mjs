@@ -221,7 +221,7 @@ export function computePayload(state, market, today) {
       };
     });
     fam.total += total; fam.ytd += ytd; fam.m += mm; fam.fxY += fxImpact; fam.usd += usdNow; fam.eur += eurNow;
-    return { id: p.id, name: p.name, total, ytd, m: mm, fxY: fxImpact, usd: usdNow, eur: eurNow, pensionWith: pW, pensionWithout: pWo, funds, footnote: p.footnote || '', depositsPaused: !!p.depositsPaused, resumeNote: p.resumeNote || '' };
+    return { id: p.id, name: p.name, total, ytd, m: mm, fxY: fxImpact, usd: usdNow, eur: eurNow, pensionWith: pW, pensionWithout: pWo, socialSecurity: p.socialSecurity || 0, ssMax: p.ssMax || null, ssAge: p.ssAge || null, funds, footnote: p.footnote || '', depositsPaused: !!p.depositsPaused, resumeNote: p.resumeNote || '' };
   });
 
   const cumDeposits = (f, d) => {

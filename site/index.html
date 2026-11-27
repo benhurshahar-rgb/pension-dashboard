@@ -217,8 +217,25 @@ const dtl = (s) => { const [y, m, d] = s.split('-'); return `${+d} ב${HEB_LONG[
 const HEB_LONG = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const monY = (s) => { const [y, m] = s.split('-'); return `${HEB_M[+m - 1]} ${y}`; };
 const pensionKpi = (P, bgc, fg) => P.depositsPaused
-  ? `<div class="kpi" style="background:${bgc};color:${fg}"><span class="l">קצבה צפויה – ${esc(P.name)} (בלי הפקדות כרגע)</span><span class="v">${ils(P.pensionWithout)}<span style="font-size:15px;font-weight:600"> / חודש</span></span><span class="s">אם ${P.resumeNote ? esc(P.resumeNote) + ' ו' : ''}ההפקדות יחזרו כמו קודם: ${ils(P.pensionWith)}</span></div>`
-  : `<div class="kpi" style="background:${bgc};color:${fg}"><span class="l">קצבה צפויה – ${esc(P.name)}</span><span class="v">${ils(P.pensionWith)}<span style="font-size:15px;font-weight:600"> / חודש</span></span><span class="s">ללא המשך הפקדות: ${ils(P.pensionWithout)}</span></div>`;
+  ? `<div class="kpi" style="background:${bgc};color:${fg}"><span class="l">קצבה צפויה – ${esc(P.name)} (בלי הפקדות כרגע)</span><span class="v">${ils(P.pensionWithout)}<span style="font-size:15px;font-weight:600"> / חודש</span></span><span class="s">אם ${P.resumeNote ? esc(P.resumeNote) + ' ו' : ''}ההפקדות יחזרו כמו קודם: ${ils(P.pensionWith)}</span>${ssLine(P)}</div>`
+  : `<div class="kpi" style="background:${bgc};color:${fg}"><span class="l">קצבה צפויה – ${esc(P.name)}</span><span class="v">${ils(P.pensionWith)}<span style="font-size:15px;font-weight:600"> / חודש</span></span><span class="s">ללא המשך הפקדות: ${ils(P.pensionWithout)}</span>${ssLine(P)}</div>`;
+const ssLine = (P) => P.socialSecurity ? `<span class="s" style="font-weight:500">כולל קצבת זקנה מביטוח לאומי: ${ils(P.socialSecurity)}${P.ssAge ? ` מגיל ${P.ssAge}` : ''}</span>` : '';
+// Old-age pension from Bituach Leumi (2026 amounts, linked to the CPI).
+function ssCard(D) {
+  const ps = D.people.filter((p) => p.socialSecurity);
+  if (!ps.length) return '';
+  return `<section class="card" aria-label="קצבת זקנה מביטוח לאומי">
+    <div class="row"><h2>קצבת זקנה מביטוח לאומי</h2><a href="https://www.btl.gov.il/benefits/old_age/Pages/default.aspx" target="_blank" rel="noopener" class="small">ביטוח לאומי ↗</a></div>
+    <div class="gstats">${ps.map((p) => `<div><span class="gl">${esc(p.name)} · מגיל ${p.ssAge || '—'}</span><b>${ils(p.socialSecurity)} לחודש</b><span class="gl">עם תוספת ותק מלאה: עד ${ils(p.ssMax)}</span></div>`).join('')}
+      <div><span class="gl">שניכם ביחד</span><b>${ils(ps.reduce((a, p) => a + p.socialSecurity, 0))} לחודש</b><span class="gl">עד ${ils(ps.reduce((a, p) => a + (p.ssMax || p.socialSecurity), 0))} עם ותק מלא</span></div></div>
+    <ul class="note" style="margin:0;padding-inline-start:18px;line-height:1.7">
+      <li>הסכום הוא הקצבה הבסיסית ליחיד בשנת 2026 (₪1,838), והוא כבר כלול בקצבה הצפויה למעלה. הקצבה צמודה למדד.</li>
+      <li>תוספת ותק: 2% על כל שנת ביטוח מעבר ל־10 שנים, עד 50% (₪2,757). שנים שגרתם בחו״ל כנראה לא נספרות – את הוותק המדויק רואים באזור האישי בביטוח לאומי.</li>
+      <li>גיל הזכאות: 67 לגברים, 65 לנשים ילידות 1970 ואילך. עד גיל 70 יש מבחן הכנסות מעבודה – מי שממשיך להרוויח הרבה מקבל פחות או כלום. מגיל 70 הקצבה משולמת בלי קשר להכנסות.</li>
+      <li>מי שדוחה את הקצבה ממשיך לצבור תוספת דחייה של 5% על כל שנה, עד גיל 70.</li>
+    </ul>
+  </section>`;
+}
 const daysSince = (s) => Math.floor((Date.now() - new Date(s + 'T12:00:00Z')) / 86400000);
 const agoTxt = (s) => { const d = daysSince(s); return d <= 0 ? 'היום' : d === 1 ? 'אתמול' : d < 60 ? `לפני ${d} ימים` : `לפני ${Math.round(d / 30)} חודשים`; };
 const isStale = (f) => !f.reported ? true : daysSince(f.reported.date) > (f.cur === 'ILS' ? 120 : 90);
@@ -587,7 +604,7 @@ function show(D) {
       ${pensionKpi(S, '#BAE6FD', '#0B2E4A')}
       ${pensionKpi(L, '#FBCFE8', '#4A0B2E')}
     </div>
-    <span class="sub" style="font-size:13px">קצבה צפויה = סכום הקצבאות מכל הקופות בגיל הפרישה (לפי דוחות הקופות), כולל קצבת זקנה מביטוח לאומי.</span>
+    <span class="sub" style="font-size:13px">קצבה צפויה = סכום הקצבאות מכל הקופות בגיל הפרישה (לפי דוחות הקופות), כולל קצבת זקנה מביטוח לאומי (פירוט בהמשך).</span>
   </section>`;
 
   const stale = D.people.flatMap((p) => p.funds.filter(isStale).map((f) => ({ p, f })));
@@ -614,6 +631,7 @@ function show(D) {
       ${donutHtml('d-' + p.id, 'פילוח הצבירה של ' + p.name, personItems(p))}
       <p class="note">בתוך העיגול: החלק של כל קופה מהסך הכל. ברשימה: כמה כל קופה עלתה (▲) או ירדה (▼) מ־1 בינואר ${yr} ועד היום.</p>
     </div>`).join('') + `</section>`;
+  html += ssCard(D);
 
   html += `
   <section class="card" aria-label="גרף צבירה">
