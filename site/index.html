@@ -631,7 +631,6 @@ function show(D) {
       ${donutHtml('d-' + p.id, 'פילוח הצבירה של ' + p.name, personItems(p))}
       <p class="note">בתוך העיגול: החלק של כל קופה מהסך הכל. ברשימה: כמה כל קופה עלתה (▲) או ירדה (▼) מ־1 בינואר ${yr} ועד היום.</p>
     </div>`).join('') + `</section>`;
-  html += ssCard(D);
 
   html += `
   <section class="card" aria-label="גרף צבירה">
@@ -653,6 +652,7 @@ function show(D) {
     <div class="row"><h2 style="font-size:24px">השוואה לפי סוג קופה</h2></div>
     <span class="small">לחצו על "שווי היום ↓" בכל טבלה כדי למיין אותה · על ה־? כדי להבין מה זה · "בנטרול הדולר והאירו" מראה כמה הקופה הייתה מרוויחה אילו השער לא היה זז</span>
     <div id="compareBody" style="display:flex;flex-direction:column;gap:22px"></div>
+    ${ssCard(D)}
     <p class="note">${esc(S.footnote)}</p><p class="note">${esc(L.footnote)}</p>
     <p class="note">"3 שנים ≈" = הערכה לפי מדד המסלול של כל קופה (בלי הפקדות). 30 יום ומתחילת השנה מבוססים על הדוח האחרון של הקופה ועל תנועות השוק מאז.</p>
   </section>
